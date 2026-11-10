@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>RayBan VoiceNod — Assistant Vocal par Hochement de Tête</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-primary: #090e18; --bg-card: #121926; --border: #222d42; --accent: #0284c7; --text-main: #f8fafc; --text-muted: #94a3b8; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-primary); color: var(--text-main); padding: 24px; }
+        header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
+        h1 { font-size: 20px; font-weight: 800; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+        .nod-indicator { padding: 18px; border-radius: 12px; background: #0c1322; border: 2px solid var(--border); text-align: center; margin: 16px 0; }
+        .nod-indicator.active { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        .btn-nod { background: #10b981; color: black; border: none; padding: 14px; width: 100%; border-radius: 10px; font-weight: 800; font-size: 15px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>RayBan VoiceNod</h1>
+        <p style="font-size: 13px; color: var(--text-muted);">Contrôle Mains-Libres Ray-Ban Meta : Hochement -> Audio -> Whisper -> WhatsApp</p>
+    </header>
+
+    <div class="grid">
+        <div class="card">
+            <h2 style="font-size: 16px;">Simulateur de Gestes IMU Lunettes</h2>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Cliquez pour simuler le hochement de tête ou appuyez sur [Espace].</p>
+
+            <div class="nod-indicator" id="nodInd">
+                <div style="font-size: 28px;" id="nodEmoji">🕶️</div>
+                <div style="font-weight: 800; margin-top: 6px;" id="nodText">En veille (Ray-Ban Meta prêtes)</div>
+            </div>
+
+            <button class="btn-nod" onclick="triggerNod()">Simuler Hochement de Tête</button>
+        </div>
+
+        <div class="card">
+            <h2 style="font-size: 16px; margin-bottom: 12px;">Dernière Transcription Expédiée</h2>
+            <div style="background: #0c1322; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px;">
+                <div style="font-size: 11px; color: var(--text-muted);">Destinataire WhatsApp :</div>
+                <div style="font-weight: 700; color: #38bdf8;" id="recipDisplay">Groupe Amis</div>
+                <div style="font-size: 14px; margin-top: 8px;" id="transcriptDisplay">"Coucou, je suis sur la route je serai là dans 10 minutes !"</div>
+            </div>
+            <p style="font-size: 12px; color: var(--text-muted);">Compatible avec l'application Apple Raccourcis via webhook local.</p>
+        </div>
+    </div>
+
+    <script>
+        async function triggerNod() {
+            const res = await fetch('/api/trigger_nod', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({text: "Message dicté avec les lunettes sans les mains."})
+            });
+            const d = await res.json();
+            updateUI(d.state);
+        }
+
+        async function updateUI(st) {
+            const ind = document.getElementById('nodInd');
+            if (st.is_recording) {
+                ind.className = 'nod-indicator active';
+                document.getElementById('nodEmoji').innerText = '🔴';
+                document.getElementById('nodText').innerText = 'ENREGISTREMENT EN COURS... (Rehochez pour envoyer)';
+            } else {
+                ind.className = 'nod-indicator';
+                document.getElementById('nodEmoji').innerText = '🕶️';
+                document.getElementById('nodText').innerText = 'En veille (Prêt au hochement)';
+                document.getElementById('transcriptDisplay').innerText = '"' + st.last_transcript + '"';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); triggerNod(); }
+        });
+    </script>
+</body>
+</html>
